@@ -10,8 +10,7 @@ spendly/
 │ └── \*.html # One template per page
 ├── static/
 │ ├── css/
-│ │ ├── style.css # Global styles
-│ │ └── landing.css # Landing-page-only styles
+│ │ └── style.css # Global styles (landing styles currently live here too)
 │ └── js/
 │ └── main.js # Vanilla JS only
 └── requirements.txt
@@ -70,6 +69,8 @@ Route Status
 GET / Implemented — renders landing.html
 GET /register Implemented — renders register.html
 GET /login Implemented — renders login.html
+GET /terms Implemented — renders terms.html
+GET /privacy Implemented — renders privacy.html
 GET /logout Stub — Step 3
 GET /profile Stub — Step 4
 GET /expenses/add Stub — Step 7
