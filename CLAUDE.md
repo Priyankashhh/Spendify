@@ -4,7 +4,7 @@ Architecture
 spendly/
 ├── app.py # All routes — single file, no blueprints
 ├── database/
-│ └── db.py # SQLite helpers: get_db(), init_db(), seed_db()
+│ └── db.py # SQLite helpers: get_db(), init_db(), seed_db(), CATEGORIES
 ├── templates/
 │ ├── base.html # Shared layout — all templates must extend this
 │ └── \*.html # One template per page
@@ -13,6 +13,9 @@ spendly/
 │ │ └── style.css # Global styles (landing styles currently live here too)
 │ └── js/
 │ └── main.js # Vanilla JS only
+├── tests/
+│ └── test_db.py # pytest tests for the database helpers
+├── expense_tracker.db # SQLite database file (created at app import)
 └── requirements.txt
 Where things belong:
 
@@ -84,6 +87,7 @@ Never hardcode URLs in templates — always use url_for()
 Never put DB logic in route functions — it belongs in database/db.py
 Never install new packages mid-feature without flagging it — keep requirements.txt in sync
 Never use JS frameworks — the frontend is intentionally vanilla
-database/db.py is currently empty — do not assume helpers exist until the step that implements them
+database/db.py is implemented: get_db() (row_factory = sqlite3.Row, PRAGMA foreign_keys = ON), init_db() (creates users and expenses tables), seed_db() (idempotent), and a CATEGORIES tuple (Food, Transport, Bills, Health, Entertainment, Shopping, Other)
+app.py calls init_db() and seed_db() at import time, inside app.app_context(). The seed inserts a demo user (demo@spendly.com / demo123) and 8 sample expenses, only when the users table is empty
 FK enforcement is manual — SQLite foreign keys are off by default; get_db() must run PRAGMA foreign_keys = ON on every connection
 The app runs on port 5001, not the Flask default 5000 — don't change this
