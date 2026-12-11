@@ -8,12 +8,6 @@ from werkzeug.security import check_password_hash
 from database import db
 
 
-@pytest.fixture
-def tmp_db(tmp_path, monkeypatch):
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
-    return db.DB_PATH
-
-
 def _scalar(sql, params=()):
     conn = db.get_db()
     try:
@@ -121,3 +115,36 @@ def test_fk_enforced(tmp_db):
             )
     finally:
         conn.close()
+
+
+def test_create_user_stores_hashed_password(tmp_db):
+    db.init_db()
+    user_id = db.create_user("Asha", "asha@example.com", "secret123")
+    assert isinstance(user_id, int)
+    stored = _scalar("SELECT password_hash FROM users WHERE id = ?", (user_id,))
+    assert stored != "secret123"
+    assert check_password_hash(stored, "secret123")
+
+
+def test_create_user_normalizes_email(tmp_db):
+    db.init_db()
+    db.create_user("Asha", "  Asha@Example.COM ", "secret123")
+    assert _scalar("SELECT email FROM users") == "asha@example.com"
+
+
+def test_create_user_duplicate_email_raises(tmp_db):
+    db.init_db()
+    db.seed_db()
+    with pytest.raises(sqlite3.IntegrityError):
+        db.create_user("Other", "demo@spendly.com", "secret123")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.create_user("Other", "DEMO@spendly.com", "secret123")
+    assert _scalar("SELECT COUNT(*) FROM users") == 1
+
+
+def test_get_user_by_email(tmp_db):
+    db.init_db()
+    db.seed_db()
+    assert db.get_user_by_email("demo@spendly.com")["name"] == "Demo User"
+    assert db.get_user_by_email(" DEMO@Spendly.com ")["email"] == "demo@spendly.com"
+    assert db.get_user_by_email("nobody@example.com") is None

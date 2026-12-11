@@ -1,6 +1,17 @@
-from flask import Flask, render_template
+import sqlite3
 
-from database.db import get_db, init_db, seed_db  # noqa: F401  (get_db used by later steps)
+from flask import Flask, redirect, render_template, request, url_for
+
+from database.db import (  # noqa: F401  (get_db used by later steps)
+    create_user,
+    get_db,
+    get_user_by_email,
+    init_db,
+    seed_db,
+)
+
+MIN_PASSWORD_LENGTH = 8
+DUPLICATE_EMAIL_ERROR = "An account with that email already exists"
 
 app = Flask(__name__)
 
@@ -18,9 +29,39 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+def _registration_error(name, email, password):
+    """Return the first validation error for a registration form, or None."""
+    if not name or not email or not password:
+        return "All fields are required."
+    local, at, domain = email.partition("@")
+    if not at or not local or not domain or "@" in domain:
+        return "Please enter a valid email address."
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
+    return None
+
+
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html")
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    error = _registration_error(name, email, password)
+    if error is None and get_user_by_email(email) is not None:
+        error = DUPLICATE_EMAIL_ERROR
+    if error is None:
+        try:
+            create_user(name, email, password)
+        except sqlite3.IntegrityError:
+            error = DUPLICATE_EMAIL_ERROR
+    if error:
+        return render_template("register.html", error=error, name=name, email=email)
+
+    return redirect(url_for("login"))
 
 
 @app.route("/login")

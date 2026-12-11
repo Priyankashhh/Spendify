@@ -59,6 +59,39 @@ def init_db():
         conn.close()
 
 
+def _normalize_email(email):
+    """Emails are stored and looked up trimmed and lowercased."""
+    return email.strip().lower()
+
+
+def get_user_by_email(email):
+    """Return the user row for an email (case-insensitive), or None."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT * FROM users WHERE email = ?", (_normalize_email(email),)
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def create_user(name, email, password):
+    """Insert a user with a hashed password and return the new id.
+
+    Raises sqlite3.IntegrityError if the email is already registered.
+    """
+    conn = get_db()
+    try:
+        with conn:
+            cursor = conn.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name, _normalize_email(email), generate_password_hash(password)),
+            )
+            return cursor.lastrowid
+    finally:
+        conn.close()
+
+
 def seed_db():
     """Insert a demo user and sample expenses, once."""
     conn = get_db()
